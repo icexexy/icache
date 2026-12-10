@@ -97,7 +97,6 @@ wire                    ctrl_flush_int_o;
 wire[`ADDR_WIDTH-1:0]   ctrl_new_pc_o;
 wire[5:0]               ctrl_stall_o;
 wire[`ADDR_WIDTH-1:0]   ctrl_pc_o;
-wire[`DATA_WIDTH-1:0]   ram_data_o;
 
 pipe_ctrl ctrl0(
     .clk_i(clk_i),
@@ -126,6 +125,23 @@ assign if_inst_addr_o = pc_wire;
 //IF
 wire[`ADDR_WIDTH-1:0]   pc_wire;
 wire                    ce_wire;
+wire                    bpu_pred_taken_o;
+wire[`ADDR_WIDTH-1:0]   bpu_pred_target_o;
+
+bpu bpu0(
+    .clk_i(clk_i),
+    .rst_i(rst_i),
+    // IF 階段查詢
+    .pc_i(pc_wire),
+    .pred_taken_o(bpu_pred_taken_o),
+    .pred_target_o(bpu_pred_target_o),
+    // EXE 階段更新
+    .bp_update_en_i(exe_bp_update_en_o),
+    .bp_pc_i(exe_bp_pc_o),
+    .bp_taken_i(exe_bp_taken_o),
+    .bp_target_i(exe_bp_target_o),
+    .bp_mispred_i(exe_jump_enable_o)
+);
 
 pc_reg pc_reg0(
     .rst_i(rst_i),
@@ -134,6 +150,9 @@ pc_reg pc_reg0(
     .new_pc_i(ctrl_new_pc_o),
     .flush_jump_i(ctrl_flush_jump_o),
     .stall_i(ctrl_stall_o),
+    //from bpu
+    .pred_taken_i(bpu_pred_taken_o),
+    .pred_target_i(bpu_pred_target_o),
     //to if_id
     .pc_o(pc_wire),
     // to rom
@@ -147,18 +166,24 @@ pc_reg pc_reg0(
 // 連接 if_id 與 id 的線
 wire[`ADDR_WIDTH-1:0] if_id_inst_addr_o;
 wire[`DATA_WIDTH-1:0] if_id_inst_o;
+wire                   if_id_pred_taken_o;
+wire[`ADDR_WIDTH-1:0] if_id_pred_target_o;
 
 if_id if_id0(
     .clk_i(clk_i), .rst_i(rst_i),
     //from if
     .inst_addr_i(if_inst_addr_o),
     .inst_i(if_inst_o),
+    .pred_taken_i(bpu_pred_taken_o),
+    .pred_target_i(bpu_pred_target_o),
     //from ctrl
     .stall_i(ctrl_stall_o),
     .flush_jump_i(ctrl_flush_jump_o),    
     //to id
     .inst_addr_o(if_id_inst_addr_o),
     .inst_o(if_id_inst_o),
+    .pred_taken_o(if_id_pred_taken_o),
+    .pred_target_o(if_id_pred_target_o),
     //for int
     .flush_int_i(ctrl_flush_int_o)
 );
@@ -246,6 +271,9 @@ wire                        id_exe_reg_we_o;
 wire[`RADDR_WIDTH-1:0]      id_exe_reg_waddr_o;
 wire[`DATA_WIDTH-1:0]       id_exe_inst_o;
 wire[`ADDR_WIDTH-1:0]       id_exe_inst_addr_o;
+wire[`DATA_WIDTH-1:0]       id_exe_exception_o;
+wire                        id_exe_pred_taken_o;
+wire[`ADDR_WIDTH-1:0]       id_exe_pred_target_o;
 
 //to id
 //for load-use hazard
@@ -254,7 +282,6 @@ wire[`RADDR_WIDTH-1:0]      id_exe_rd_o;
 
 wire                        id_exe_csr_we_o;
 wire[`CSR_ADDR_WIDTH-1:0]   id_exe_csr_addr_o;
-wire[`DATA_WIDTH-1:0]       id_exe_exception_o;
 
 
 
@@ -297,7 +324,11 @@ id_exe id_exe0(
     .flush_int_i(ctrl_flush_int_o),
     //for exception
     .exception_i(id_exception_o),
-    .exception_o(id_exe_exception_o)
+    .exception_o(id_exe_exception_o),
+    .pred_taken_i(if_id_pred_taken_o),
+    .pred_target_i(if_id_pred_target_o),
+    .pred_taken_o(id_exe_pred_taken_o),
+    .pred_target_o(id_exe_pred_target_o)
 
 );
 
@@ -311,6 +342,10 @@ wire[`RDATA_WIDTH-1:0]      exe_reg_wdata_o;
 wire[`ADDR_WIDTH-1:0]       exe_mem_addr_o;
 wire                        exe_mem_we_o;
 wire[`DATA_WIDTH-1:0]       exe_mem_data_o;
+wire                        exe_bp_update_en_o;
+wire                        exe_bp_taken_o;
+wire[`ADDR_WIDTH-1:0]       exe_bp_target_o;
+wire[`ADDR_WIDTH-1:0]       exe_bp_pc_o;
 wire[3:0]                   exe_mem_op_o;
 //to ctrl
 wire                        exe_stallreq_o;
@@ -371,7 +406,14 @@ exe exe0(
     .flush_int_i(ctrl_flush_int_o),
     //for exception
     .exception_i(id_exe_exception_o),
-    .exception_o(exe_exception_o)
+    .exception_o(exe_exception_o),
+    //for branch prediction
+    .pred_taken_i(id_exe_pred_taken_o),
+    .pred_target_i(id_exe_pred_target_o),
+    .bp_update_en_o(exe_bp_update_en_o),
+    .bp_taken_o(exe_bp_taken_o),
+    .bp_target_o(exe_bp_target_o),
+    .bp_pc_o(exe_bp_pc_o)
 
 );
 

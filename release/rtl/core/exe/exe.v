@@ -50,7 +50,15 @@ module exe(
 
     //for exception
     input wire[`DATA_WIDTH-1:0]         exception_i,
-    output reg[`DATA_WIDTH-1:0]         exception_o
+    output reg[`DATA_WIDTH-1:0]         exception_o,
+
+    input wire                          pred_taken_i,
+    input wire[`ADDR_WIDTH-1:0]         pred_target_i,
+
+    output reg                          bp_update_en_o,
+    output reg                          bp_taken_o,
+    output reg[`ADDR_WIDTH-1:0]         bp_target_o,
+    output wire[`ADDR_WIDTH-1:0]        bp_pc_o
 
 );
 
@@ -117,62 +125,77 @@ module exe(
 
 
     //for jump
+reg actual_taken;
+    reg[`ADDR_WIDTH-1:0] actual_target;
+    reg is_branch_or_jump;
+
+    assign bp_pc_o = inst_addr_i;
 
     always @(*) begin
         if (rst_i == 1'b1) begin
-            jump_addr_o =  `ZERO;
-            jump_enable_o = 1'b0;
+            actual_target     = `ZERO;
+            actual_taken      = 1'b0;
+            is_branch_or_jump = 1'b0;
         end else begin
-            jump_addr_o =  `ZERO;
-            jump_enable_o = 1'b0;
+            actual_target     = `ZERO;
+            actual_taken      = 1'b0;
+            is_branch_or_jump = 1'b0;
             case (opcode)
-                /************************* Type-B ********************/
                 `INST_TYPE_B: begin
+                    is_branch_or_jump = 1'b1;
+                    actual_target     = inst_addr_i + b_imm;
                     case(funct3)
-                    `INST_BNE:begin
-                        jump_addr_o = inst_addr_i + b_imm;
-                        jump_enable_o = (~op1_eq_op2);
-                    end
-                    `INST_BEQ:begin
-                        jump_addr_o = inst_addr_i + b_imm;
-                        jump_enable_o = (op1_eq_op2);
-                    end
-                    `INST_BLT:begin
-                        jump_addr_o = inst_addr_i + b_imm;
-                        jump_enable_o = (~op1_ge_op2_signed);
-                    end
-                    `INST_BGE:begin
-                        jump_addr_o = inst_addr_i + b_imm;
-                        jump_enable_o = (op1_ge_op2_signed);
-                    end
-                    `INST_BLTU:begin
-                        jump_addr_o = inst_addr_i + b_imm;
-                        jump_enable_o = (~op1_ge_op2_unsigned);
-                    end
-                    `INST_BGEU:begin
-                        jump_addr_o = inst_addr_i + b_imm;
-                        jump_enable_o = (op1_ge_op2_unsigned);
-                    end
-                    default:begin
-                        jump_addr_o = `ZERO;
-                        jump_enable_o = 1'b0;
-                    end
+                        `INST_BNE:  actual_taken = (~op1_eq_op2);
+                        `INST_BEQ:  actual_taken = (op1_eq_op2);
+                        `INST_BLT:  actual_taken = (~op1_ge_op2_signed);
+                        `INST_BGE:  actual_taken = (op1_ge_op2_signed);
+                        `INST_BLTU: actual_taken = (~op1_ge_op2_unsigned);
+                        `INST_BGEU: actual_taken = (op1_ge_op2_unsigned);
+                        default:    actual_taken = 1'b0;
                     endcase
                 end
-                `INST_TYPE_JAL:begin
-                    jump_addr_o = inst_addr_i + jal_imm;
-                    jump_enable_o = 1'b1;
+                `INST_TYPE_JAL: begin
+                    is_branch_or_jump = 1'b1;
+                    actual_target     = inst_addr_i + jal_imm;
+                    actual_taken      = 1'b1;
                 end
-                `INST_TYPE_JALR:begin
-                    jump_addr_o = (op1_i+{{20{inst_i[31]}}, inst_i[31:20]}) & {{31{1'b1}},1'b0};
-                    jump_enable_o = 1'b1;
+                `INST_TYPE_JALR: begin
+                    is_branch_or_jump = 1'b1;
+                    actual_target     = (op1_i + {{20{inst_i[31]}}, inst_i[31:20]}) & {{31{1'b1}}, 1'b0};
+                    actual_taken      = 1'b1;
                 end
-                default:begin
-                end 
+                default: begin
+                end
             endcase
-        end //if
-    end //always
+        end
+    end
 
+    always @(*) begin
+        bp_update_en_o = is_branch_or_jump;
+        bp_taken_o     = actual_taken;
+        bp_target_o    = actual_target;
+
+        if (rst_i == 1'b1) begin
+            jump_enable_o = 1'b0;
+            jump_addr_o   = `ZERO;
+        end else if (actual_taken) begin
+            if (pred_taken_i && (pred_target_i == actual_target)) begin
+                jump_enable_o = 1'b0;
+                jump_addr_o   = `ZERO;
+            end else begin
+                jump_enable_o = 1'b1;
+                jump_addr_o   = actual_target;
+            end
+        end else begin
+            if (pred_taken_i) begin
+                jump_enable_o = 1'b1;
+                jump_addr_o   = inst_addr_i + 32'd4;
+            end else begin
+                jump_enable_o = 1'b0;
+                jump_addr_o   = `ZERO;
+            end
+        end
+    end
 
     // form mem
     always @(*) begin

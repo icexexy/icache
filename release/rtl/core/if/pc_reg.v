@@ -9,7 +9,8 @@ module pc_reg(
     input wire flush_jump_i, //for jump
     //from ctrl
     input wire[5:0] stall_i,
-
+    input wire pred_taken_i,
+    input wire[`ADDR_WIDTH-1:0] pred_target_i,
     output reg[`ADDR_WIDTH-1:0] pc_o,
     output reg ce_o,
     //for int
@@ -33,6 +34,8 @@ module pc_reg(
             pc_o <= new_pc_i;
         else if (stall_i[0]==`STOP) 
             pc_o <= pc_o;  //loop
+        else if (pred_taken_i)
+            pc_o<=pred_target_i;
         else  
             pc_o <= pc_o + 4;
     end

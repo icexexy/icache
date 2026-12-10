@@ -16,8 +16,8 @@ limitations under the License.
 Original Author: Shay Gal-on
 */
 
-#include <stdio.h>
-#include <stdlib.h>
+//#include <stdio.h>
+//#include <stdlib.h>
 #include "coremark.h"
 
 #include "../common/xprintf.h"
@@ -58,16 +58,16 @@ volatile ee_s32 seed5_volatile = 0;
    does not occur. If there are issues with the return value overflowing,
    increase this value.
         */
-#define NSECS_PER_SEC              CLOCKS_PER_SEC
-#define CORETIMETYPE               clock_t
-#define GETMYTIME(_t)              (*_t = clock())
+#define NSECS_PER_SEC              CPU_FREQ_HZ
+#define CORETIMETYPE               CORE_TICKS
+//#define GETMYTIME(_t)              (*_t = clock())
 #define MYTIMEDIFF(fin, ini)       ((fin) - (ini))
 #define TIMER_RES_DIVIDER          1
 #define SAMPLE_TIME_IMPLEMENTATION 1
 #define EE_TICKS_PER_SEC           (NSECS_PER_SEC / TIMER_RES_DIVIDER)
 
 /** Define Host specific (POSIX), or target specific global time variables. */
-static CORETIMETYPE start_time_val, stop_time_val;
+//static CORETIMETYPE start_time_val, stop_time_val;
 
 /* Function : start_time
         This function will be called right before starting the timed portion of

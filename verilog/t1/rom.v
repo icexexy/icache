@@ -5,7 +5,9 @@ module rom #(
 ) 
 (
     input wire ce_i,
+    /* verilator lint_off UNUSEDSIGNAL */
     input wire[XLEN-1:0] addr_i,
+    /* verilator lint_off UNUSEDSIGNAL */
     output reg[XLEN-1:0] inst_o
 );
 

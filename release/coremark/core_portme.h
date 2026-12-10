@@ -1,7 +1,7 @@
 //Bob: put some macro here such that the IDE SDK do not need to specify the macro specially
 #define FLAGS_STR "-O2 -fno-common -funroll-loops -finline-functions --param max-inline-insns-auto=20 -falign-functions=4 -falign-jumps=4 -falign-loops=4"
 #define PERFORMANCE_RUN 1
-#define ITERATIONS 1000
+#define ITERATIONS 10
 
 #ifndef FESDK_CORE_PORTME_H
 #define FESDK_CORE_PORTME_H
@@ -12,10 +12,12 @@
 #include "../common/xprintf.h"
 
 #define HAS_FLOAT 0
-#define HAS_TIME_H 1
-#define USE_CLOCK 1
-#define HAS_STDIO 1
-#define HAS_PRINTF 1
+#define HAS_TIME_H 0
+#define USE_CLOCK 0
+#define HAS_STDIO 0
+#define HAS_PRINTF 0
+int printf(const char *fmt, ...);
+#define ee_printf printf
 #define SEED_METHOD SEED_VOLATILE
 #define CORE_TICKS uint64_t
 #define ee_u8 uint8_t

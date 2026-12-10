@@ -39,7 +39,12 @@ module id_exe(
 
     //for exception
     input wire[`DATA_WIDTH-1:0] exception_i,
-    output reg[`DATA_WIDTH-1:0] exception_o
+    output reg[`DATA_WIDTH-1:0] exception_o,
+
+    input wire pred_taken_i,
+    input wire[`ADDR_WIDTH-1:0] pred_target_i,
+    output reg pred_taken_o,
+    output reg[`ADDR_WIDTH-1:0] pred_target_o
 
 );
     wire[6:0] opcode = inst_i[6:0];
@@ -136,6 +141,26 @@ module id_exe(
             rd_o <= inst_i[11:7];
         end//if
     end //always
+    
+// [新增] 傳遞分支預測結果給 exe
+    always @(posedge clk_i) begin
+        if (rst_i == 1) begin
+            pred_taken_o  <= 1'b0;
+            pred_target_o <= `ZERO;
+        end else if (flush_jump_i | flush_int_i) begin
+            pred_taken_o  <= 1'b0;
+            pred_target_o <= `ZERO;
+        end else if (stall_i[2] == `STOP && stall_i[3] == `STOP) begin
+            pred_taken_o  <= pred_taken_o;
+            pred_target_o <= pred_target_o;
+        end else if (stall_i[2] == `STOP && stall_i[3] == `NOSTOP) begin
+            pred_taken_o  <= 1'b0;
+            pred_target_o <= `ZERO;
+        end else begin
+            pred_taken_o  <= pred_taken_i;
+            pred_target_o <= pred_target_i;
+        end
+    end
 
 endmodule
 

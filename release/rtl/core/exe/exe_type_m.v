@@ -17,7 +17,6 @@ module exe_type_m(
     wire[2:0] funct3 = inst_i[14:12];
     wire[6:0] funct7 = inst_i[31:25];
      
-    wire isType_m;
     wire isType_m = (opcode == `INST_TYPE_R_M) && (funct7 == 7'b0000001);
     
     reg[`DATA_WIDTH-1:0] a_o, b_o, div_result;

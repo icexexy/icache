@@ -63,13 +63,16 @@ int main(int argc,char **argv)
         one_cycle(top, tfp, isa_test);
     top->rst_i = 0;    
     
+    uint64_t cycles = 0;
     while(!Verilated::gotFinish()) {
         one_cycle(top,tfp, isa_test);
+        cycles++;
         int x = top->halt_o;
         if (x==1)
             break;
         //printf("halt=%d\n", x);
     }
+    printf("[CPU] Total Cycles   : %lu\n", cycles); // [新增] 印出總週期
 
     if (isa_test==1) {
         int a0 = sim_regs_read(top->test_top->core_top0->regfile0, 10);

@@ -1,1 +1,9 @@
 *.vcd
+
+release/obj_dir/
+*.o
+*.d
+*.vcd
+release/coremark/*.elf
+release/coremark/*.bin
+obj_dir/
