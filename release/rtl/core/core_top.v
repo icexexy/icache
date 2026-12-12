@@ -23,9 +23,12 @@ module core_top(
     input wire irq_timer_i
 );
 
-assign rom_addr_o = pc_wire;
-assign if_inst_o = rom_data_i;
-assign rom_ce_o = ce_wire;
+wire                    icache_rom_ce_o;
+wire[`ADDR_WIDTH-1:0]   icache_rom_addr_o;
+wire                    if_stallreq_o;
+
+assign rom_addr_o = icache_rom_addr_o;
+assign rom_ce_o   = icache_rom_ce_o;
 
 assign ram_ce_o    = mem_mem_ce_o;  
 assign ram_addr_o  = mem_mem_addr_o;
@@ -101,7 +104,7 @@ wire[`ADDR_WIDTH-1:0]   ctrl_pc_o;
 pipe_ctrl ctrl0(
     .clk_i(clk_i),
     .rst_i(rst_i),
-    //.stallreq_from_if_i(if_stallreq_o), 
+    .stallreq_from_if_i(if_stallreq_o), 
     .stallreq_from_id_i(id_stallreq_o), 
     .stallreq_from_exe_i(exe_stallreq_o),
     .jump_en_i(exe_jump_enable_o),
@@ -161,6 +164,24 @@ pc_reg pc_reg0(
     .flush_int_i(ctrl_flush_int_o)
 );
 
+icache icache0(
+    .clk_i(clk_i),
+    .rst_i(rst_i),
+    // from/to IF & ctrl
+    .ce_i(ce_wire),
+    .pc_i(pc_wire),
+    .flush_i(ctrl_flush_jump_o | ctrl_flush_int_o),
+    .stall_pc_i(ctrl_stall_o[0]),
+    .inst_o(if_inst_o),
+    .stallreq_o(if_stallreq_o),
+    // snoop RAM write for self-modifying code / fence.i
+    .ram_we_i(mem_mem_ce_o & mem_mem_we_o),
+    .ram_addr_i(mem_mem_addr_o),
+    // to/from external ROM (dpram)
+    .rom_ce_o(icache_rom_ce_o),
+    .rom_addr_o(icache_rom_addr_o),
+    .rom_data_i(rom_data_i)
+);
 
 //IF/ID
 // 連接 if_id 與 id 的線
