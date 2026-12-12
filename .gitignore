@@ -16,3 +16,4 @@ obj_dir/
 *.bin
 *.dump
 log/*.log
+*.zip
