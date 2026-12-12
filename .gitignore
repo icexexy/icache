@@ -7,3 +7,4 @@ release/obj_dir/
 release/coremark/*.elf
 release/coremark/*.bin
 obj_dir/
+release/log/console.log
