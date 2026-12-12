@@ -38,10 +38,12 @@ El Dorado Hills, CA, 95762
 #include "core_portme.h"
 
 #if HAS_STDIO
-#include <stdio.h>
+// #include <stdio.h>
 #endif
 #if HAS_PRINTF
+int printf(const char *fmt, ...);
 #define ee_printf printf
+extern ee_u32 default_num_contexts;
 #endif
 
 /* Actual benchmark execution in iterate */

@@ -97,7 +97,7 @@ wire                    ctrl_flush_int_o;
 wire[`ADDR_WIDTH-1:0]   ctrl_new_pc_o;
 wire[5:0]               ctrl_stall_o;
 wire[`ADDR_WIDTH-1:0]   ctrl_pc_o;
-wire[`DATA_WIDTH-1:0]   ram_data_o;
+//wire[`DATA_WIDTH-1:0]   ram_data_o;
 
 pipe_ctrl ctrl0(
     .clk_i(clk_i),

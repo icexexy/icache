@@ -1,3 +1,5 @@
+void put_char(char c);
+void put_str(const char *str);
 #include "os.h"
 
 void uart_init()

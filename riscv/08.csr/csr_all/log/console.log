@@ -1,0 +1,7 @@
+=== CSR 6 Instructions Test ===
+1. CSRRW : old=00000000, cur=12345678 (expect 12345678)
+2. CSRRS : old=12345678, cur=1234567f (expect 1234567f)
+3. CSRRC : old=1234567f, cur=1234560f (expect 1234560f)
+4. CSRRWI: old=1234560f, cur=00000015 (expect 00000015)
+5. CSRRSI: old=00000015, cur=0000001f (expect 0000001f)
+6. CSRRCI: old=0000001f, cur=0000001a (expect 0000001a)

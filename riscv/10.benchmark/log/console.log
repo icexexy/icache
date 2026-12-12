@@ -1,10 +1,10 @@
 2K performance run parameters for coremark.
 CoreMark Size    : 666
-Total ticks      : 726258137
+Total ticks      : 725601859
 Total time (secs): 145
 Iterations/Sec   : 6
 Iterations       : 1000
-Compiler version : GCC12.2.0
+Compiler version : GCC14.2.0
 Compiler flags   : -O2 -fno-common -funroll-loops -finline-functions --param max-inline-insns-auto=20 -falign-functions=4 -falign-jumps=4 -falign-loops=4
 Memory location  : STATIC
 seedcrc          : 0xe9f5

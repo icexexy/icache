@@ -8,3 +8,11 @@ release/coremark/*.elf
 release/coremark/*.bin
 obj_dir/
 release/log/console.log
+obj_dir/
+*.vcd
+*.o
+*.d
+*.elf
+*.bin
+*.dump
+log/*.log
